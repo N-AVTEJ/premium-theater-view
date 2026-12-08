@@ -1,0 +1,107 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html {
+    background-color: var(--bg-base);
+    color: var(--text-ivory);
+    font-family: var(--font-body);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-base);
+    color: var(--text-ivory);
+    font-family: var(--font-body);
+    font-size: var(--text-body-size);
+    line-height: var(--text-body-line);
+    letter-spacing: var(--text-body-track);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    color: var(--text-ivory);
+    text-wrap: balance;
+  }
+}
+
+/* Custom utility classes bound directly to CSS custom properties */
+.font-display-token {
+  font-family: var(--font-display);
+}
+
+.font-body-token {
+  font-family: var(--font-body);
+}
+
+.font-mono-token {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-stage-spotlight {
+  background-image: var(--gradient-stage-spotlight);
+}
+
+.bg-proscenium-glow {
+  background-image: var(--gradient-proscenium-glow);
+}
+
+.bg-footlight-warm {
+  background-image: var(--gradient-footlight-warm);
+}
+
+/* Interactive Brass & Velvet Button Specimens */
+.btn-brass {
+  background-color: var(--btn-brass-bg);
+  color: var(--btn-brass-text);
+  border: 1px solid var(--accent-brass);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-brass:hover,
+.btn-brass-forced-hover {
+  background-color: var(--btn-brass-hover-bg);
+  color: var(--btn-brass-hover-text);
+  border-color: var(--btn-brass-hover-border);
+}
+
+.btn-brass:active,
+.btn-brass-forced-active {
+  background-color: var(--btn-brass-active-bg);
+  color: var(--btn-brass-active-text);
+  border-color: var(--accent-brass);
+  transform: translateY(1px);
+}
+
+.btn-velvet {
+  background-color: var(--btn-velvet-bg);
+  color: var(--btn-velvet-text);
+  border: 1px solid var(--btn-velvet-border);
+  transition: transform 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              color 160ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.btn-velvet:hover,
+.btn-velvet-forced-hover {
+  background-color: var(--btn-velvet-hover-bg);
+  color: var(--text-ivory);
+  border-color: var(--btn-velvet-hover-border);
+}
+
+.btn-velvet:active,
+.btn-velvet-forced-active {
+  background-color: var(--btn-velvet-active-bg);
+  color: var(--text-ivory);
+  border-color: var(--btn-velvet-active-border);
+  transform: translateY(1px);
+}

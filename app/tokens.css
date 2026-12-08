@@ -1,0 +1,132 @@
+/* ============================================================================
+ * TEJ'S PREMIUM THEATER — FOUNDATIONAL DESIGN TOKENS (tokens.css)
+ * Locked Phase 1 Specification: Color, Typography, 8px Spacing Scale & Stage Lighting
+ * ============================================================================ */
+
+:root {
+  /* --------------------------------------------------------------------------
+   * 1. CORE COLOR TOKENS
+   * -------------------------------------------------------------------------- */
+  --bg-base: #0A0908;            /* Near-black obsidian auditorium canvas (not pure black) */
+  --accent-brass: #C9A24B;       /* Architectural cast brass — primary CTA, Gold & Premium trim */
+  --accent-velvet: #6B0F1A;      /* Deep crimson curtain velvet — hero drapery, hover states */
+  --text-ivory: #EDE6D6;         /* Warm archival ivory — primary body & headline text */
+
+  /* Supporting Structural Neutrals (derived strictly from warm #0A0908 & #EDE6D6) */
+  --bg-surface: #12100E;         /* Elevated architectural plinth (+4% warm luminance delta) */
+  --bg-elevated: #1A1714;        /* Specimen frame & interactive surface */
+  --text-muted: #A69E8E;         /* Warm parchment secondary text (WCAG AA 5.8:1 on --bg-base) */
+  --text-subtle: #787062;        /* Subdued archival notation & technical indices */
+  --border-hairline: rgba(237, 230, 214, 0.11);
+  --border-brass-subtle: rgba(201, 162, 75, 0.28);
+  --border-brass-strong: rgba(201, 162, 75, 0.72);
+
+  /* --------------------------------------------------------------------------
+   * 2. SEAT-TIER COLOR TOKENS
+   * -------------------------------------------------------------------------- */
+  --tier-bronze: #50411E;        /* Muted brass (~40% brightness of --accent-brass #C9A24B) */
+  --tier-bronze-text: #D4B56A;   /* High-legibility warm bronze highlight for labels */
+  --tier-silver: #8A8F99;        /* Cool steel grey specification */
+  --tier-gold: var(--accent-brass); /* Full --accent-brass (#C9A24B) */
+  --tier-premium: var(--accent-velvet); /* Deep velvet (#6B0F1A) paired with --tier-premium-trim */
+  --tier-premium-trim: var(--accent-brass); /* Brass trim border & detail for Premium tier */
+
+  /* Interactive Button State Tokens (Brass & Velvet) */
+  --btn-brass-bg: var(--accent-brass);
+  --btn-brass-text: #0A0908;
+  --btn-brass-hover-bg: #6B0F1A;
+  --btn-brass-hover-text: #EDE6D6;
+  --btn-brass-hover-border: #C9A24B;
+  --btn-brass-active-bg: #A88434;
+  --btn-brass-active-text: #0A0908;
+
+  --btn-velvet-bg: var(--accent-velvet);
+  --btn-velvet-text: var(--text-ivory);
+  --btn-velvet-border: rgba(201, 162, 75, 0.45);
+  --btn-velvet-hover-bg: #861321;
+  --btn-velvet-hover-border: #C9A24B;
+  --btn-velvet-active-bg: #4D0A12;
+  --btn-velvet-active-border: #C9A24B;
+
+  /* --------------------------------------------------------------------------
+   * 3. TYPOGRAPHY TOKENS
+   * Display: Fraunces (dramatic, high-contrast editorial serif)
+   * Body/UI: General Sans (loaded from Fontshare CDN with geometric fallback)
+   * -------------------------------------------------------------------------- */
+  --font-display: var(--font-fraunces), 'Fraunces', Georgia, serif;
+  --font-body: 'General Sans', var(--font-plus-jakarta), -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), 'JetBrains Mono', monospace;
+
+  /* Type Scale (Editorial Luxury Proportions) */
+  --text-h1-size: clamp(2.75rem, 4.5vw, 4.25rem);
+  --text-h1-line: 1.06;
+  --text-h1-track: -0.02em;
+
+  --text-h2-size: clamp(2.125rem, 3.2vw, 3rem);
+  --text-h2-line: 1.12;
+  --text-h2-track: -0.015em;
+
+  --text-h3-size: clamp(1.625rem, 2.2vw, 2.25rem);
+  --text-h3-line: 1.18;
+  --text-h3-track: -0.01em;
+
+  --text-h4-size: 1.5rem;        /* 24px */
+  --text-h4-line: 1.25;
+  --text-h4-track: -0.005em;
+
+  --text-h5-size: 1.25rem;       /* 20px */
+  --text-h5-line: 1.35;
+  --text-h5-track: 0em;
+
+  --text-h6-size: 1rem;          /* 16px */
+  --text-h6-line: 1.4;
+  --text-h6-track: 0.04em;
+
+  --text-body-size: 1rem;        /* 16px */
+  --text-body-line: 1.65;
+  --text-body-track: 0.01em;     /* Dark-mode optical compensation */
+
+  --text-caption-size: 0.75rem;  /* 12px */
+  --text-caption-line: 1.5;
+  --text-caption-track: 0.08em;
+
+  /* --------------------------------------------------------------------------
+   * 4. SPACING & GRID TOKENS (Strict 8px Base Unit Scale)
+   * -------------------------------------------------------------------------- */
+  --space-unit: 8px;
+  --space-1: 8px;    /* 1x base unit — 0.5rem */
+  --space-2: 16px;   /* 2x base unit — 1.0rem */
+  --space-3: 24px;   /* 3x base unit — 1.5rem */
+  --space-4: 32px;   /* 4x base unit — 2.0rem */
+  --space-5: 40px;   /* 5x base unit — 2.5rem */
+  --space-6: 48px;   /* 6x base unit — 3.0rem */
+  --space-8: 64px;   /* 8x base unit — 4.0rem */
+  --space-10: 80px;  /* 10x base unit — 5.0rem */
+  --space-12: 96px;  /* 12x base unit — 6.0rem */
+  --space-16: 128px; /* 16x base unit — 8.0rem */
+
+  /* --------------------------------------------------------------------------
+   * 5. STAGE LIGHTING GRADIENTS (Strictly Radial Warm-Spotlight Only)
+   * Amber/brass center -> transparent edge; zero linear diagonal or cool hues
+   * -------------------------------------------------------------------------- */
+  --gradient-stage-spotlight: radial-gradient(
+    circle at 50% 35%,
+    rgba(201, 162, 75, 0.24) 0%,
+    rgba(201, 162, 75, 0.09) 38%,
+    rgba(10, 9, 8, 0) 72%
+  );
+
+  --gradient-proscenium-glow: radial-gradient(
+    ellipse 70% 50% at 50% 0%,
+    rgba(201, 162, 75, 0.20) 0%,
+    rgba(107, 15, 26, 0.14) 45%,
+    rgba(10, 9, 8, 0) 80%
+  );
+
+  --gradient-footlight-warm: radial-gradient(
+    circle at 50% 50%,
+    rgba(201, 162, 75, 0.30) 0%,
+    rgba(201, 162, 75, 0.08) 45%,
+    rgba(10, 9, 8, 0) 75%
+  );
+}

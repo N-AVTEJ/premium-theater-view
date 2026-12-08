@@ -1,0 +1,6 @@
+{
+  "name": "TEJ'S Premium Theater — Design System & Style Guide",
+  "description": "Foundational design system, CSS custom property tokens, typographic scale, button state specifications, seat-tier badges, and 3D architectural seat specimen for TEJ'S single-screen luxury cinema.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
