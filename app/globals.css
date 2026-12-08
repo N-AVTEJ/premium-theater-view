@@ -105,3 +105,123 @@
   border-color: var(--btn-velvet-active-border);
   transform: translateY(1px);
 }
+
+/* ============================================================================
+ * THEATER REVEAL HERO — LAYERED VELVET CURTAIN TEXTURES & STAGE HOUSE LIGHTS
+ * Uses strictly --accent-velvet (#6B0F1A), --accent-brass (#C9A24B), --bg-base (#0A0908)
+ * ============================================================================ */
+
+.velvet-curtain-panel {
+  background-color: var(--accent-velvet);
+  background-image:
+    /* Top proscenium valance shadow & bottom stage floor vignette */
+    linear-gradient(
+      180deg,
+      rgba(10, 9, 8, 0.88) 0%,
+      rgba(10, 9, 8, 0.25) 14%,
+      rgba(201, 162, 75, 0.06) 50%,
+      rgba(10, 9, 8, 0.35) 86%,
+      rgba(10, 9, 8, 0.92) 100%
+    ),
+    /* Primary deep cylindrical fabric pleats (varying brightness of --accent-velvet) */
+    repeating-linear-gradient(
+      90deg,
+      rgba(10, 9, 8, 0.72) 0px,
+      rgba(10, 9, 8, 0.28) 14px,
+      rgba(107, 15, 26, 0.95) 28px,
+      rgba(158, 24, 40, 0.55) 42px,
+      rgba(201, 162, 75, 0.11) 48px,
+      rgba(138, 19, 33, 0.65) 56px,
+      rgba(107, 15, 26, 0.95) 72px,
+      rgba(10, 9, 8, 0.45) 86px,
+      rgba(10, 9, 8, 0.78) 96px
+    ),
+    /* Secondary organic harmonic folds so pleats never look mechanically uniform */
+    repeating-linear-gradient(
+      90deg,
+      rgba(10, 9, 8, 0.35) 0px,
+      rgba(165, 28, 44, 0.22) 64px,
+      rgba(10, 9, 8, 0.42) 144px
+    );
+  box-shadow:
+    inset 0 0 80px rgba(10, 9, 8, 0.85),
+    0 0 64px rgba(10, 9, 8, 0.95);
+  will-change: transform;
+}
+
+.velvet-curtain-left {
+  box-shadow:
+    inset -18px 0 36px rgba(10, 9, 8, 0.82),
+    inset -2px 0 0 var(--accent-brass),
+    24px 0 60px rgba(10, 9, 8, 0.95);
+}
+
+.velvet-curtain-right {
+  box-shadow:
+    inset 18px 0 36px rgba(10, 9, 8, 0.82),
+    inset 2px 0 0 var(--accent-brass),
+    -24px 0 60px rgba(10, 9, 8, 0.95);
+}
+
+.velvet-curtain-top {
+  box-shadow:
+    inset 0 -18px 36px rgba(10, 9, 8, 0.82),
+    inset 0 -2px 0 var(--accent-brass),
+    0 24px 60px rgba(10, 9, 8, 0.95);
+}
+
+.velvet-curtain-bottom {
+  box-shadow:
+    inset 0 18px 36px rgba(10, 9, 8, 0.82),
+    inset 0 2px 0 var(--accent-brass),
+    0 -24px 60px rgba(10, 9, 8, 0.95);
+}
+
+/* Subtle, low-key warm amber house dot-lights along curtain edges */
+@keyframes houseLightPulse {
+  0%, 100% {
+    opacity: 0.38;
+    box-shadow: 0 0 6px 1px rgba(201, 162, 75, 0.35);
+  }
+  50% {
+    opacity: 0.82;
+    box-shadow: 0 0 12px 2px rgba(201, 162, 75, 0.68);
+  }
+}
+
+.house-dot-light {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: var(--accent-brass);
+  animation: houseLightPulse 4.2s ease-in-out infinite;
+}
+
+.house-dot-light:nth-child(even) {
+  animation-delay: 2.1s;
+}
+
+.house-dot-light:nth-child(3n) {
+  animation-delay: 1.4s;
+}
+
+/* Center cinema screen warm radial amber spotlight glow */
+.theater-screen-glow {
+  background-image:
+    radial-gradient(
+      circle at 50% 48%,
+      rgba(201, 162, 75, 0.34) 0%,
+      rgba(201, 162, 75, 0.14) 34%,
+      rgba(107, 15, 26, 0.10) 58%,
+      rgba(10, 9, 8, 0) 78%
+    ),
+    var(--gradient-stage-spotlight);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .house-dot-light {
+    animation: none;
+    opacity: 0.65;
+  }
+}
+

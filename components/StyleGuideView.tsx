@@ -30,7 +30,7 @@ const RAW_TOKENS_CSS_EXPORT = `:root {
   --space-unit: 8px;
 }`;
 
-export default function StyleGuideView() {
+export default function StyleGuideView({ embedded = false }: { embedded?: boolean }) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [colorFilter, setColorFilter] = useState<'all' | 'core' | 'tier'>('all');
   const [activeTierId, setActiveTierId] = useState<SeatTierSpec['id']>('premium');
@@ -65,73 +65,75 @@ export default function StyleGuideView() {
        * Zone 2: 5 single-line navigation links
        * Zone 3: 1 primary CTA button
        * ==================================================================== */}
-      <header className="sticky top-0 z-40 flex items-center justify-between gap-8 px-6 lg:px-12 py-4 bg-[#0A0908]/95 border-b border-[rgba(237,230,214,0.11)]">
-        {/* Zone 1: Brand Wordmark */}
-        <a
-          href="#top"
-          className="font-display-token text-xl font-semibold tracking-tight text-[#EDE6D6] whitespace-nowrap shrink-0"
-        >
-          TEJ’S
-        </a>
+      {!embedded && (
+        <header className="sticky top-0 z-40 flex items-center justify-between gap-8 px-6 lg:px-12 py-4 bg-[#0A0908]/95 border-b border-[rgba(237,230,214,0.11)]">
+          {/* Zone 1: Brand Wordmark */}
+          <a
+            href="#top"
+            className="font-display-token text-xl font-semibold tracking-tight text-[#EDE6D6] whitespace-nowrap shrink-0"
+          >
+            TEJ’S
+          </a>
 
-        {/* Zone 2: 5 concise single-line navigation links */}
-        <nav
-          aria-label="Design System Sections"
-          className="hidden md:flex items-center gap-8 text-sm font-medium text-[#A69E8E]"
-        >
-          <a
-            href="#color-tokens"
-            className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
+          {/* Zone 2: 5 concise single-line navigation links */}
+          <nav
+            aria-label="Design System Sections"
+            className="hidden md:flex items-center gap-8 text-sm font-medium text-[#A69E8E]"
           >
-            Color Tokens
-          </a>
-          <a
-            href="#typography"
-            className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
-          >
-            Typography
-          </a>
-          <a
-            href="#button-states"
-            className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
-          >
-            Button States
-          </a>
-          <a
-            href="#seat-tiers"
-            className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
-          >
-            Seat Tiers
-          </a>
-          <a
-            href="#spatial-specimen"
-            className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
-          >
-            3D Specimen
-          </a>
-        </nav>
+            <a
+              href="#color-tokens"
+              className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
+            >
+              Color Tokens
+            </a>
+            <a
+              href="#typography"
+              className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
+            >
+              Typography
+            </a>
+            <a
+              href="#button-states"
+              className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
+            >
+              Button States
+            </a>
+            <a
+              href="#seat-tiers"
+              className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
+            >
+              Seat Tiers
+            </a>
+            <a
+              href="#spatial-specimen"
+              className="hover:text-[#EDE6D6] hover:underline underline-offset-8 decoration-[#C9A24B] transition-colors whitespace-nowrap shrink-0"
+            >
+              3D Specimen
+            </a>
+          </nav>
 
-        {/* Zone 3: 1 Primary Action */}
-        <div className="flex items-center shrink-0">
-          <button
-            type="button"
-            onClick={() => handleCopyText('header-tokens-css', RAW_TOKENS_CSS_EXPORT)}
-            className="btn-brass px-4 py-2 text-xs font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer"
-          >
-            {copiedId === 'header-tokens-css' ? (
-              <>
-                <Check className="w-3.5 h-3.5" />
-                <span>Copied tokens.css</span>
-              </>
-            ) : (
-              <>
-                <Copy className="w-3.5 h-3.5" />
-                <span>Copy tokens.css</span>
-              </>
-            )}
-          </button>
-        </div>
-      </header>
+          {/* Zone 3: 1 Primary Action */}
+          <div className="flex items-center shrink-0">
+            <button
+              type="button"
+              onClick={() => handleCopyText('header-tokens-css', RAW_TOKENS_CSS_EXPORT)}
+              className="btn-brass px-4 py-2 text-xs font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 flex items-center gap-2 cursor-pointer"
+            >
+              {copiedId === 'header-tokens-css' ? (
+                <>
+                  <Check className="w-3.5 h-3.5" />
+                  <span>Copied tokens.css</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" />
+                  <span>Copy tokens.css</span>
+                </>
+              )}
+            </button>
+          </div>
+        </header>
+      )}
 
       <main id="top" className="relative">
         {/* ====================================================================
