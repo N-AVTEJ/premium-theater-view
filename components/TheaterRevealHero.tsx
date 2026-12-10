@@ -114,12 +114,17 @@ export default function TheaterRevealHero({
     }
   };
 
+  const lenisRef = useRef<Lenis | null>(null);
+
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
     const checkReducedMotion = () => {
       if (typeof window === 'undefined') return false;
       const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('forceMotion') === '1') {
+        return false;
+      }
       if (urlParams.get('reducedMotion') === '1' || urlParams.get('autostart') === '1') {
         return true;
       }
@@ -153,7 +158,9 @@ export default function TheaterRevealHero({
       duration: 1.15,
       easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
+      syncTouch: true,
     });
+    lenisRef.current = lenis;
 
     lenis.on('scroll', ScrollTrigger.update);
 
@@ -170,8 +177,9 @@ export default function TheaterRevealHero({
       start: 'top top',
       end: '+=150%',
       pin: true,
-      scrub: 0.45,
+      scrub: true,
       anticipatePin: 1,
+      invalidateOnRefresh: true,
       onUpdate: (self) => {
         const activeOrientation = getCurtainOrientation(window.innerWidth);
         const frame = computeTheaterRevealState(self.progress, activeOrientation, false);
@@ -184,6 +192,11 @@ export default function TheaterRevealHero({
         }
       },
     });
+
+    // Refresh ScrollTrigger once layout settles
+    const refreshTimer = window.setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 60);
 
     // Handle responsive viewport orientation transitions (Desktop Horizontal <-> Mobile Vertical)
     const handleResize = () => {
@@ -199,10 +212,12 @@ export default function TheaterRevealHero({
 
     return () => {
       window.cancelAnimationFrame(initRaf);
+      window.clearTimeout(refreshTimer);
       window.removeEventListener('resize', handleResize);
       trigger.kill();
       gsap.ticker.remove(tickerCallback);
       lenis.destroy();
+      lenisRef.current = null;
     };
   }, []);
 
@@ -211,11 +226,15 @@ export default function TheaterRevealHero({
       document.getElementById('movie-grid-teaser')?.scrollIntoView({ behavior: 'auto' });
       return;
     }
-    // Scroll smoothly past the pinned curtain threshold
-    window.scrollTo({
-      top: window.innerHeight * 1.55,
-      behavior: 'smooth',
-    });
+    const targetY = window.innerHeight * 1.52;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(targetY, { duration: 1.5 });
+    } else {
+      window.scrollTo({
+        top: targetY,
+        behavior: 'smooth',
+      });
+    }
   };
 
   return (
