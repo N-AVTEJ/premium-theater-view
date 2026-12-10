@@ -1,16 +1,18 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { useGSAP } from '@gsap/react';
 import Lenis from 'lenis';
 import {
   computeTheaterRevealState,
   getCurtainOrientation,
-  CurtainOrientation,
   RevealFrameState,
 } from '@/lib/theater-reveal';
-import { ChevronDown, Film, Sparkles, Compass } from 'lucide-react';
+import { ChevronDown, Film } from 'lucide-react';
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 interface TheaterRevealHeroProps {
   onToggleStyleGuide?: () => void;
@@ -47,6 +49,7 @@ export default function TheaterRevealHero({
   onToggleStyleGuide,
   showStyleGuide,
 }: TheaterRevealHeroProps) {
+  const rootScopeRef = useRef<HTMLDivElement | null>(null);
   const pinSectionRef = useRef<HTMLElement | null>(null);
   const firstCurtainRef = useRef<HTMLDivElement | null>(null);
   const secondCurtainRef = useRef<HTMLDivElement | null>(null);
@@ -55,177 +58,201 @@ export default function TheaterRevealHero({
   const screenGlowRef = useRef<HTMLDivElement | null>(null);
   const hallLightsRef = useRef<HTMLDivElement | null>(null);
   const scrollPromptRef = useRef<HTMLDivElement | null>(null);
-
-  const [orientation, setOrientation] = useState<CurtainOrientation>('horizontal');
-  const [isReducedMotion, setIsReducedMotion] = useState<boolean>(false);
-  const [revealPercent, setRevealPercent] = useState<number>(0);
-
-  // Apply a computed RevealFrameState directly to DOM refs for 60fps zero-re-render performance
-  const applyFrameToDom = (frame: RevealFrameState) => {
-    const firstEl = firstCurtainRef.current;
-    const secondEl = secondCurtainRef.current;
-    const titleEl = titleContainerRef.current;
-    const headingEl = mainHeadingRef.current;
-    const glowEl = screenGlowRef.current;
-    const lightsEl = hallLightsRef.current;
-    const promptEl = scrollPromptRef.current;
-
-    if (firstEl && secondEl) {
-      if (frame.orientation === 'horizontal') {
-        firstEl.style.transform = `translate3d(${frame.firstPanelTranslatePct}%, 0, 0)`;
-        secondEl.style.transform = `translate3d(${frame.secondPanelTranslatePct}%, 0, 0)`;
-      } else {
-        firstEl.style.transform = `translate3d(0, ${frame.firstPanelTranslatePct}%, 0)`;
-        secondEl.style.transform = `translate3d(0, ${frame.secondPanelTranslatePct}%, 0)`;
-      }
-    }
-
-    if (titleEl) {
-      titleEl.style.opacity = String(frame.titleOpacity);
-      titleEl.style.transform = `scale(${frame.titleScale})`;
-    }
-
-    if (headingEl) {
-      headingEl.style.letterSpacing = `${frame.titleLetterSpacingEm}em`;
-    }
-
-    if (glowEl) {
-      glowEl.style.opacity = String(frame.screenGlowOpacity);
-    }
-
-    if (lightsEl) {
-      lightsEl.style.opacity = String(frame.houseLightsDimFactor);
-    }
-
-    if (promptEl) {
-      const promptOpacity = Math.max(0, 1 - frame.progress * 3.2);
-      promptEl.style.opacity = String(promptOpacity.toFixed(2));
-    }
-
-    if (pinSectionRef.current) {
-      pinSectionRef.current.setAttribute(
-        'data-curtain-progress',
-        String(Math.round(frame.progress * 100))
-      );
-      pinSectionRef.current.setAttribute(
-        'data-fully-revealed',
-        String(frame.isFullyRevealed)
-      );
-    }
-  };
-
+  const headerCtaTextRef = useRef<HTMLSpanElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
-  useEffect(() => {
-    gsap.registerPlugin(ScrollTrigger);
+  /**
+   * All GSAP tweens, ScrollTrigger pinning, and Lenis synchronization live inside
+   * useGSAP() scoped with gsap.context(). Zero React state updates occur during scroll,
+   * and zero React-controlled style={{...}} props exist on any animated DOM node.
+   */
+  useGSAP(
+    () => {
+      const sectionEl = pinSectionRef.current;
+      const firstCurtain = firstCurtainRef.current;
+      const secondCurtain = secondCurtainRef.current;
+      const titleContainer = titleContainerRef.current;
+      const mainHeading = mainHeadingRef.current;
+      const screenGlow = screenGlowRef.current;
+      const hallLights = hallLightsRef.current;
+      const scrollPrompt = scrollPromptRef.current;
 
-    const checkReducedMotion = () => {
-      if (typeof window === 'undefined') return false;
-      const urlParams = new URLSearchParams(window.location.search);
-      if (urlParams.get('forceMotion') === '1') {
-        return false;
+      if (
+        !sectionEl ||
+        !firstCurtain ||
+        !secondCurtain ||
+        !titleContainer ||
+        !mainHeading ||
+        !screenGlow ||
+        !hallLights
+      ) {
+        return;
       }
-      if (urlParams.get('reducedMotion') === '1' || urlParams.get('autostart') === '1') {
-        return true;
-      }
-      return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    };
 
-    const currentOrientation = getCurtainOrientation(window.innerWidth);
-    const reduced = checkReducedMotion();
-
-    const initRaf = window.requestAnimationFrame(() => {
-      setOrientation(currentOrientation);
-      setIsReducedMotion(reduced);
-      if (reduced) {
-        setRevealPercent(100);
-      }
-    });
-
-    // If reduced motion is active, skip animation and show revealed state immediately
-    if (reduced) {
-      const revealedState = computeTheaterRevealState(1, currentOrientation, true);
-      applyFrameToDom(revealedState);
-      return () => window.cancelAnimationFrame(initRaf);
-    }
-
-    // Initialize initial closed curtain frame (progress = 0)
-    const initialFrame = computeTheaterRevealState(0, currentOrientation, false);
-    applyFrameToDom(initialFrame);
-
-    // 1. Initialize Lenis Smooth Scroll connected to GSAP ScrollTrigger
-    const lenis = new Lenis({
-      duration: 1.15,
-      easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      smoothWheel: true,
-      syncTouch: true,
-    });
-    lenisRef.current = lenis;
-
-    lenis.on('scroll', ScrollTrigger.update);
-
-    const tickerCallback = (time: number) => {
-      lenis.raf(time * 1000);
-    };
-    gsap.ticker.add(tickerCallback);
-    gsap.ticker.lagSmoothing(0);
-
-    // 2. Initialize Pinned ScrollTrigger Sequence
-    let lastReportedPct = 0;
-    const trigger = ScrollTrigger.create({
-      trigger: pinSectionRef.current,
-      start: 'top top',
-      end: '+=150%',
-      pin: true,
-      scrub: true,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-      onUpdate: (self) => {
-        const activeOrientation = getCurtainOrientation(window.innerWidth);
-        const frame = computeTheaterRevealState(self.progress, activeOrientation, false);
-        applyFrameToDom(frame);
-
+      const syncTelemetryAttributes = (frame: RevealFrameState, isReduced: boolean) => {
         const pct = Math.round(frame.progress * 100);
-        if (Math.abs(pct - lastReportedPct) >= 5 || pct === 0 || pct === 100) {
-          lastReportedPct = pct;
-          setRevealPercent(pct);
+        sectionEl.setAttribute('data-orientation', frame.orientation);
+        sectionEl.setAttribute('data-reduced-motion', String(isReduced));
+        sectionEl.setAttribute('data-curtain-progress', String(pct));
+        sectionEl.setAttribute('data-fully-revealed', String(frame.isFullyRevealed));
+        if (headerCtaTextRef.current) {
+          headerCtaTextRef.current.textContent =
+            pct >= 90 ? 'Explore Programme' : 'Part Curtains';
         }
-      },
-    });
+      };
 
-    // Refresh ScrollTrigger once layout settles
-    const refreshTimer = window.setTimeout(() => {
-      ScrollTrigger.refresh();
-    }, 60);
+      const urlParams = new URLSearchParams(window.location.search);
+      const forcedReduced =
+        urlParams.get('reducedMotion') === '1' || urlParams.get('autostart') === '1';
+      const forcedMotion = urlParams.get('forceMotion') === '1';
+      const mediaReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isReducedMotion = forcedMotion ? false : forcedReduced || mediaReduced;
 
-    // Handle responsive viewport orientation transitions (Desktop Horizontal <-> Mobile Vertical)
-    const handleResize = () => {
-      const nextOrientation = getCurtainOrientation(window.innerWidth);
-      setOrientation(nextOrientation);
-      ScrollTrigger.refresh();
-      const progress = trigger.progress || 0;
-      const frame = computeTheaterRevealState(progress, nextOrientation, false);
-      applyFrameToDom(frame);
-    };
+      const initialOrientation = getCurtainOrientation(window.innerWidth);
 
-    window.addEventListener('resize', handleResize);
+      // 1. Respect prefers-reduced-motion: skip animation and set revealed state immediately via GSAP
+      if (isReducedMotion) {
+        const revealed = computeTheaterRevealState(1, initialOrientation, true);
+        syncTelemetryAttributes(revealed, true);
 
-    return () => {
-      window.cancelAnimationFrame(initRaf);
-      window.clearTimeout(refreshTimer);
-      window.removeEventListener('resize', handleResize);
-      trigger.kill();
-      gsap.ticker.remove(tickerCallback);
-      lenis.destroy();
-      lenisRef.current = null;
-    };
-  }, []);
+        if (initialOrientation === 'horizontal') {
+          gsap.set(firstCurtain, { xPercent: revealed.firstPanelTranslatePct, yPercent: 0 });
+          gsap.set(secondCurtain, { xPercent: revealed.secondPanelTranslatePct, yPercent: 0 });
+        } else {
+          gsap.set(firstCurtain, { xPercent: 0, yPercent: revealed.firstPanelTranslatePct });
+          gsap.set(secondCurtain, { xPercent: 0, yPercent: revealed.secondPanelTranslatePct });
+        }
+
+        gsap.set(titleContainer, { opacity: 1, scale: 1 });
+        gsap.set(mainHeading, { letterSpacing: '0.02em' });
+        gsap.set(screenGlow, { opacity: 1 });
+        gsap.set(hallLights, { opacity: 0.45 });
+        if (scrollPrompt) {
+          gsap.set(scrollPrompt, { autoAlpha: 0 });
+        }
+        return;
+      }
+
+      // 2. Bridge Lenis smooth scrolling with GSAP ticker & ScrollTrigger
+      const lenis = new Lenis({
+        duration: 1.15,
+        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        syncTouch: true,
+      });
+      lenisRef.current = lenis;
+
+      lenis.on('scroll', ScrollTrigger.update);
+
+      const tickerCallback = (time: number) => {
+        lenis.raf(time * 1000);
+      };
+      gsap.ticker.add(tickerCallback);
+      gsap.ticker.lagSmoothing(0);
+
+      // 3. Responsive GSAP matchMedia contexts (Desktop Horizontal vs Mobile Vertical parting)
+      const mm = gsap.matchMedia();
+
+      const buildRevealTimeline = (orientation: 'horizontal' | 'vertical') => {
+        const initialFrame = computeTheaterRevealState(0, orientation, false);
+        syncTelemetryAttributes(initialFrame, false);
+
+        gsap.set([firstCurtain, secondCurtain], { xPercent: 0, yPercent: 0 });
+        gsap.set(titleContainer, { opacity: 0, scale: 0.88 });
+        gsap.set(mainHeading, { letterSpacing: '-0.06em' });
+        gsap.set(screenGlow, { opacity: 0.22 });
+        gsap.set(hallLights, { opacity: 1 });
+        if (scrollPrompt) {
+          gsap.set(scrollPrompt, { autoAlpha: 1 });
+        }
+
+        const tl = gsap.timeline({
+          scrollTrigger: {
+            trigger: sectionEl,
+            start: 'top top',
+            end: '+=150%',
+            pin: true,
+            scrub: true,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              const frame = computeTheaterRevealState(self.progress, orientation, false);
+              syncTelemetryAttributes(frame, false);
+            },
+          },
+        });
+
+        // Fade out initial scroll prompt plaque early
+        if (scrollPrompt) {
+          tl.to(scrollPrompt, { autoAlpha: 0, duration: 0.22, ease: 'power1.out' }, 0);
+        }
+
+        // Part curtains horizontally on desktop, vertically (top/bottom) on mobile
+        if (orientation === 'horizontal') {
+          tl.to(
+            firstCurtain,
+            { xPercent: -96, yPercent: 0, duration: 1, ease: 'power2.inOut' },
+            0
+          );
+          tl.to(
+            secondCurtain,
+            { xPercent: 96, yPercent: 0, duration: 1, ease: 'power2.inOut' },
+            0
+          );
+        } else {
+          tl.to(
+            firstCurtain,
+            { yPercent: -96, xPercent: 0, duration: 1, ease: 'power2.inOut' },
+            0
+          );
+          tl.to(
+            secondCurtain,
+            { yPercent: 96, xPercent: 0, duration: 1, ease: 'power2.inOut' },
+            0
+          );
+        }
+
+        // Intensify radial amber screen spotlight glow and gently dim auditorium perimeter sconces
+        tl.to(screenGlow, { opacity: 1, duration: 1, ease: 'power2.inOut' }, 0);
+        tl.to(hallLights, { opacity: 0.45, duration: 1, ease: 'power2.inOut' }, 0);
+
+        // Site title in --font-display fades/scales in at center screen while letter-spacing animates tight -> normal
+        tl.to(
+          titleContainer,
+          { opacity: 1, scale: 1, duration: 0.68, ease: 'power3.out' },
+          0.15
+        );
+        tl.to(
+          mainHeading,
+          { letterSpacing: '0.02em', duration: 0.68, ease: 'power3.out' },
+          0.15
+        );
+      };
+
+      mm.add('(min-width: 768px)', () => {
+        buildRevealTimeline('horizontal');
+      });
+
+      mm.add('(max-width: 767px)', () => {
+        buildRevealTimeline('vertical');
+      });
+
+      const refreshTimer = window.setTimeout(() => {
+        ScrollTrigger.refresh();
+      }, 60);
+
+      return () => {
+        window.clearTimeout(refreshTimer);
+        mm.revert();
+        gsap.ticker.remove(tickerCallback);
+        lenis.destroy();
+        lenisRef.current = null;
+      };
+    },
+    { scope: rootScopeRef }
+  );
 
   const handleJumpToReveal = () => {
-    if (isReducedMotion) {
-      document.getElementById('movie-grid-teaser')?.scrollIntoView({ behavior: 'auto' });
-      return;
-    }
     const targetY = window.innerHeight * 1.52;
     if (lenisRef.current) {
       lenisRef.current.scrollTo(targetY, { duration: 1.5 });
@@ -238,7 +265,7 @@ export default function TheaterRevealHero({
   };
 
   return (
-    <div className="bg-[var(--bg-base)] text-[var(--text-ivory)]">
+    <div ref={rootScopeRef} className="bg-[var(--bg-base)] text-[var(--text-ivory)]">
       {/* ====================================================================
        * TOP BAR CONTRACT: Strictly 3 zones separated by gap-8
        * ==================================================================== */}
@@ -292,35 +319,35 @@ export default function TheaterRevealHero({
             onClick={handleJumpToReveal}
             className="btn-brass px-4 py-2 text-xs font-semibold tracking-wider uppercase whitespace-nowrap shrink-0 cursor-pointer"
           >
-            {revealPercent >= 90 ? 'Explore Programme' : 'Part Curtains'}
+            <span ref={headerCtaTextRef}>Part Curtains</span>
           </button>
         </div>
       </header>
 
       {/* ====================================================================
        * PINNED SCROLL-DRIVEN THEATER REVEAL HERO SECTION
+       * Zero React-controlled style={{...}} on any GSAP-animated node
        * ==================================================================== */}
       <section
         id="theater-hero"
         ref={pinSectionRef}
         data-testid="theater-reveal-hero"
-        data-orientation={orientation}
-        data-reduced-motion={String(isReducedMotion)}
-        data-curtain-progress={String(revealPercent)}
+        data-orientation="horizontal"
+        data-reduced-motion="false"
+        data-curtain-progress="0"
         className="relative w-full h-screen overflow-hidden bg-[var(--bg-base)] select-none"
       >
         {/* ------------------------------------------------------------------
-         * LAYER 1 (BEHIND CURTAINS): THEATER HALL INTERIOR & RADIAL SCREEN GLOW
+         * LAYER 1 (z-10, BEHIND CURTAINS): THEATER HALL INTERIOR & SCREEN GLOW
          * ------------------------------------------------------------------ */}
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center px-6 pt-16 pb-20">
           {/* Proscenium Arch Outer Frame & Dim Auditorium House Sconces */}
           <div className="relative w-full max-w-[1220px] h-[78vh] border border-[rgba(201,162,75,0.28)] bg-[#0A0908] flex flex-col items-center justify-center overflow-hidden">
-            {/* Radial Amber Spotlight Screen Glow (Token-driven) */}
+            {/* Radial Amber Spotlight Screen Glow (GSAP owns opacity) */}
             <div
               ref={screenGlowRef}
               data-testid="theater-screen-glow"
-              className="absolute inset-0 theater-screen-glow transition-opacity duration-75"
-              style={{ opacity: isReducedMotion ? 1 : 0.22 }}
+              className="theater-screen-glow absolute inset-0"
             />
 
             {/* Proscenium Arch Inner Brass Bezel */}
@@ -345,18 +372,13 @@ export default function TheaterRevealHero({
 
             {/* --------------------------------------------------------------
              * CENTER SCREEN POSITION: SITE TITLE IN --font-display
-             * Fades & scales in while letter-spacing animates tight -> normal
+             * GSAP owns opacity, scale, and letter-spacing exclusively
              * -------------------------------------------------------------- */}
             <div
               ref={titleContainerRef}
               data-testid="theater-screen-title-container"
-              className="relative z-20 max-w-3xl mx-auto text-center px-4"
-              style={{
-                opacity: isReducedMotion ? 1 : 0,
-                transform: isReducedMotion ? 'scale(1)' : 'scale(0.88)',
-              }}
+              className="theater-title-stage-wrap relative z-20 max-w-3xl mx-auto text-center px-4"
             >
-              {/* Clean unboxed editorial metadata with · separators */}
               <div className="flex flex-wrap items-center justify-center gap-2.5 text-xs uppercase tracking-[0.18em] text-[var(--accent-brass)]">
                 <span>70mm Single-Screen Sanctuary</span>
                 <span aria-hidden="true">·</span>
@@ -368,12 +390,7 @@ export default function TheaterRevealHero({
               <h1
                 ref={mainHeadingRef}
                 data-testid="theater-hero-title"
-                className="mt-5 font-display-token font-medium text-[var(--text-ivory)]"
-                style={{
-                  fontSize: 'clamp(2.85rem, 6.2vw, 5.5rem)',
-                  lineHeight: 1.04,
-                  letterSpacing: isReducedMotion ? '0.02em' : '-0.06em',
-                }}
+                className="theater-hero-display-title mt-5 font-medium text-[var(--text-ivory)]"
               >
                 TEJ’S PREMIUM THEATER
               </h1>
@@ -406,21 +423,16 @@ export default function TheaterRevealHero({
               aria-hidden="true"
               className="absolute bottom-0 inset-x-0 h-24 pointer-events-none flex flex-col justify-end items-center px-8"
             >
-              {/* Tier IV Premium & Tier III Gold Mezzanine Brass Balustrade Line */}
               <div className="w-3/4 h-[1px] bg-gradient-to-r from-transparent via-[var(--accent-brass)]/55 to-transparent mb-3" />
-              {/* Subtle Curved Silhouette of Auditorium Seats */}
               <div className="w-5/6 max-w-4xl flex items-end justify-center gap-2 opacity-60">
                 {Array.from({ length: 18 }).map((_, i) => (
                   <div
                     key={`seat-sil-${i}`}
-                    className="flex-1 h-5 rounded-t-sm border-t border-x"
-                    style={{
-                      backgroundColor: i >= 6 && i <= 11 ? 'var(--tier-premium)' : '#14110F',
-                      borderColor:
-                        i >= 6 && i <= 11
-                          ? 'var(--accent-brass)'
-                          : 'rgba(201, 162, 75, 0.25)',
-                    }}
+                    className={`flex-1 h-5 rounded-t-sm border-t border-x ${
+                      i >= 6 && i <= 11
+                        ? 'bg-[var(--tier-premium)] border-[var(--accent-brass)]'
+                        : 'bg-[#14110F] border-[rgba(201,162,75,0.25)]'
+                    }`}
                   />
                 ))}
               </div>
@@ -429,56 +441,34 @@ export default function TheaterRevealHero({
         </div>
 
         {/* ------------------------------------------------------------------
-         * LAYER 2 (FOREGROUND): TWO PARTING VELVET CURTAIN PANELS
-         * Desktop (>= 768px): Left & Right panels parting horizontally (translateX)
-         * Mobile (< 768px): Top & Bottom panels parting vertically (translateY)
+         * LAYER 2 (z-30, FOREGROUND): TWO PARTING VELVET CURTAIN PANELS
+         * Direct refs on the actual painted .velvet-curtain-panel divs;
+         * Zero inline style props — GSAP owns transform (xPercent/yPercent) exclusively.
          * ------------------------------------------------------------------ */}
         <div
           aria-hidden="true"
           className="absolute inset-0 z-30 pointer-events-none overflow-hidden"
         >
-          {/* PANEL 1: Left Curtain (Desktop) / Top Curtain (Mobile) */}
+          {/* PANEL 1: Left Curtain (Desktop >=768px) / Top Curtain (Mobile <768px) */}
           <div
             ref={firstCurtainRef}
             data-testid="curtain-panel-first"
-            className={
-              orientation === 'horizontal'
-                ? 'velvet-curtain-panel velvet-curtain-left absolute top-0 left-0 w-1/2 h-full flex items-center justify-end pr-3'
-                : 'velvet-curtain-panel velvet-curtain-top absolute top-0 left-0 w-full h-1/2 flex items-end justify-center pb-3'
-            }
+            className="velvet-curtain-panel velvet-curtain-first"
           >
-            {/* Amber Dot-Lights along Curtain Parting Edge */}
-            <div
-              className={
-                orientation === 'horizontal'
-                  ? 'flex flex-col justify-between h-[76%] py-4'
-                  : 'flex flex-row justify-between w-[82%] px-4'
-              }
-            >
+            <div className="curtain-edge-lights">
               {HOUSE_LIGHT_INDICES.map((idx) => (
                 <span key={`curtain-1-light-${idx}`} className="house-dot-light" />
               ))}
             </div>
           </div>
 
-          {/* PANEL 2: Right Curtain (Desktop) / Bottom Curtain (Mobile) */}
+          {/* PANEL 2: Right Curtain (Desktop >=768px) / Bottom Curtain (Mobile <768px) */}
           <div
             ref={secondCurtainRef}
             data-testid="curtain-panel-second"
-            className={
-              orientation === 'horizontal'
-                ? 'velvet-curtain-panel velvet-curtain-right absolute top-0 right-0 w-1/2 h-full flex items-center justify-start pl-3'
-                : 'velvet-curtain-panel velvet-curtain-bottom absolute bottom-0 left-0 w-full h-1/2 flex items-start justify-center pt-3'
-            }
+            className="velvet-curtain-panel velvet-curtain-second"
           >
-            {/* Amber Dot-Lights along Curtain Parting Edge */}
-            <div
-              className={
-                orientation === 'horizontal'
-                  ? 'flex flex-col justify-between h-[76%] py-4'
-                  : 'flex flex-row justify-between w-[82%] px-4'
-              }
-            >
+            <div className="curtain-edge-lights">
               {HOUSE_LIGHT_INDICES.map((idx) => (
                 <span key={`curtain-2-light-${idx}`} className="house-dot-light" />
               ))}
@@ -487,40 +477,30 @@ export default function TheaterRevealHero({
         </div>
 
         {/* ------------------------------------------------------------------
-         * LAYER 3: INITIAL CLOSED-CURTAIN SCROLL INVITATION PLAQUE
-         * Fades away cleanly as the user starts scrolling to part the curtains
+         * LAYER 3 (z-40): INITIAL CLOSED-CURTAIN SCROLL INVITATION PLAQUE
          * ------------------------------------------------------------------ */}
-        {!isReducedMotion && (
-          <div
-            ref={scrollPromptRef}
-            data-testid="curtain-scroll-prompt"
-            className="absolute bottom-10 left-0 right-0 mx-auto z-40 w-fit px-6 py-3 border border-[rgba(201,162,75,0.45)] pointer-events-auto flex flex-col items-center gap-1.5"
-            style={{ backgroundColor: 'rgba(10, 9, 8, 0.90)' }}
-          >
-            <div className="text-[11px] font-mono-token uppercase tracking-[0.22em] text-[var(--accent-brass)]">
-              Scroll to Part the Proscenium Curtains
-            </div>
-            <button
-              type="button"
-              onClick={handleJumpToReveal}
-              className="flex items-center gap-1.5 text-xs text-[var(--text-ivory)]/80 hover:text-[var(--accent-brass)] transition-colors cursor-pointer"
-            >
-              <span>
-                {orientation === 'horizontal'
-                  ? 'Horizontal Grand Drape Reveal'
-                  : 'Vertical Mobile Drape Reveal'}
-              </span>
-              <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-brass)]" />
-            </button>
+        <div
+          ref={scrollPromptRef}
+          data-testid="curtain-scroll-prompt"
+          className="theater-scroll-plaque absolute bottom-10 left-0 right-0 mx-auto z-40 w-fit px-6 py-3 border border-[rgba(201,162,75,0.45)] pointer-events-auto flex flex-col items-center gap-1.5"
+        >
+          <div className="text-[11px] font-mono-token uppercase tracking-[0.22em] text-[var(--accent-brass)]">
+            Scroll to Part the Proscenium Curtains
           </div>
-        )}
+          <button
+            type="button"
+            onClick={handleJumpToReveal}
+            className="flex items-center gap-1.5 text-xs text-[var(--text-ivory)]/80 hover:text-[var(--accent-brass)] transition-colors cursor-pointer"
+          >
+            <span className="hidden md:inline">Horizontal Grand Drape Reveal</span>
+            <span className="inline md:hidden">Vertical Mobile Drape Reveal</span>
+            <ChevronDown className="w-3.5 h-3.5 text-[var(--accent-brass)]" />
+          </button>
+        </div>
       </section>
 
       {/* ====================================================================
        * NEXT SECTION (AFTER PIN RELEASES): MOVIE GRID TEASER (PLACEHOLDER)
-       * Deliverable specifies: "As curtains fully part, pin releases, page
-       * scrolls normally into next section (movie grid teaser). No movie data
-       * yet — placeholder title text."
        * ==================================================================== */}
       <section
         id="movie-grid-teaser"
@@ -551,7 +531,6 @@ export default function TheaterRevealHero({
           </p>
         </div>
 
-        {/* 3-Column Placeholder Repertory Grid */}
         <div className="mt-14 grid grid-cols-1 md:grid-cols-3 gap-8">
           {PLACEHOLDER_TEASER_SLOTS.map((slot) => (
             <article
@@ -563,7 +542,6 @@ export default function TheaterRevealHero({
                   {slot.index}
                 </div>
 
-                {/* Architectural 16:9 Screen Frame Placeholder */}
                 <div className="mt-5 h-36 w-full bg-[#0A0908] border border-[rgba(201,162,75,0.22)] bg-footlight-warm flex flex-col items-center justify-center p-4 text-center">
                   <Film className="w-5 h-5 text-[var(--accent-brass)] mb-2 opacity-80" />
                   <span className="font-mono-token text-[11px] uppercase tracking-widest text-[#A69E8E]">
@@ -587,7 +565,6 @@ export default function TheaterRevealHero({
           ))}
         </div>
 
-        {/* Private Loges & Seat Tier Architecture Summary Banner */}
         <div
           id="private-loges-preview"
           className="mt-16 p-8 lg:p-10 bg-[#12100E] border border-[rgba(201,162,75,0.32)] flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6"

@@ -162,32 +162,106 @@
   will-change: transform;
 }
 
-.velvet-curtain-left {
-  box-shadow:
-    inset -18px 0 36px rgba(10, 9, 8, 0.82),
-    inset -2px 0 0 var(--accent-brass),
-    24px 0 60px rgba(10, 9, 8, 0.95);
-}
-
-.velvet-curtain-right {
-  box-shadow:
-    inset 18px 0 36px rgba(10, 9, 8, 0.82),
-    inset 2px 0 0 var(--accent-brass),
-    -24px 0 60px rgba(10, 9, 8, 0.95);
-}
-
-.velvet-curtain-top {
+.velvet-curtain-left,
+.velvet-curtain-first {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 12px;
   box-shadow:
     inset 0 -18px 36px rgba(10, 9, 8, 0.82),
     inset 0 -2px 0 var(--accent-brass),
     0 24px 60px rgba(10, 9, 8, 0.95);
 }
 
-.velvet-curtain-bottom {
+.velvet-curtain-right,
+.velvet-curtain-second {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 50%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12px;
   box-shadow:
     inset 0 18px 36px rgba(10, 9, 8, 0.82),
     inset 0 2px 0 var(--accent-brass),
     0 -24px 60px rgba(10, 9, 8, 0.95);
+}
+
+.curtain-edge-lights {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 82%;
+  padding: 0 16px;
+}
+
+@media (min-width: 768px) {
+  .velvet-curtain-first {
+    top: 0;
+    left: 0;
+    width: 50%;
+    height: 100%;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 0;
+    padding-right: 12px;
+    box-shadow:
+      inset -18px 0 36px rgba(10, 9, 8, 0.82),
+      inset -2px 0 0 var(--accent-brass),
+      24px 0 60px rgba(10, 9, 8, 0.95);
+  }
+
+  .velvet-curtain-second {
+    top: 0;
+    right: 0;
+    bottom: auto;
+    left: auto;
+    width: 50%;
+    height: 100%;
+    align-items: center;
+    justify-content: flex-start;
+    padding-top: 0;
+    padding-left: 12px;
+    box-shadow:
+      inset 18px 0 36px rgba(10, 9, 8, 0.82),
+      inset 2px 0 0 var(--accent-brass),
+      -24px 0 60px rgba(10, 9, 8, 0.95);
+  }
+
+  .curtain-edge-lights {
+    flex-direction: column;
+    width: auto;
+    height: 76%;
+    padding: 16px 0;
+  }
+}
+
+.theater-hero-display-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.85rem, 6.2vw, 5.5rem);
+  line-height: 1.04;
+  letter-spacing: -0.06em;
+  will-change: transform, opacity, letter-spacing;
+}
+
+.theater-title-stage-wrap {
+  opacity: 0;
+  transform: scale(0.88);
+  will-change: transform, opacity;
+}
+
+.theater-scroll-plaque {
+  background-color: rgba(10, 9, 8, 0.90);
+  will-change: opacity, transform;
 }
 
 /* Subtle, low-key warm amber house dot-lights along curtain edges */
@@ -220,6 +294,8 @@
 
 /* Center cinema screen warm radial amber spotlight glow */
 .theater-screen-glow {
+  opacity: 0.22;
+  will-change: opacity;
   background-image:
     radial-gradient(
       circle at 50% 48%,
